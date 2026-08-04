@@ -23,7 +23,10 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
         if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'
         return print_directory_info(target_dir)
-
+    
+    except ValueError:
+        return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
+    
     except Exception as e:
         return f"Error: {e}"
 
