@@ -1,4 +1,5 @@
 import os
+from functions.utils import get_validated_path
 
 def print_directory_info(path: str) -> str:
 
@@ -16,17 +17,13 @@ def print_directory_info(path: str) -> str:
 def get_files_info(working_directory: str, directory: str = ".") -> str:
     
     try:
-        working_dir_abs: str = os.path.abspath(working_directory)
-        target_dir: str = os.path.normpath(os.path.join(working_dir_abs, directory))
-        valid_target_dir: bool = os.path.commonpath([working_dir_abs, target_dir]) == working_dir_abs
-    
-        if not valid_target_dir:
-            return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
-
-        if os.path.isdir(target_dir):
-            return print_directory_info(target_dir)
-        else:
+        target_dir = get_validated_path(working_directory, directory)
+        print('target dir:', target_dir)
+        
+        if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'
+        return print_directory_info(target_dir)
+
     except Exception as e:
-        return f'Error: Error while trying to access directory: {e}'
+        return f"Error: {e}"
 
