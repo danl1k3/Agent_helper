@@ -3,7 +3,10 @@ from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
 from config import system_prompt
+from call_function import available_functions
+import json
 
+# Helper func to print response of LLM
 def print_response(args: object, response: object) -> None:
     if not response.usage:
         raise RuntimeError("No usage info. Maybe bad request")
@@ -13,8 +16,14 @@ def print_response(args: object, response: object) -> None:
         print(f"Prompt tokens: {response.usage.prompt_tokens}")
         print(f"Response tokens: {response.usage.completion_tokens}")
         print(f"Response:\n{response.choices[0].message.content}")
+    
     else:
-        print(response.choices[0].message.content)
+        if response.choices[0].message.tool_calls:
+            for tool_call in response.choices[0].message.tool_calls:
+                function_args = json.loads(tool_call.function.arguments or "{}")
+                print(f"Calling function: {tool_call.function.name}({function_args})")
+        else:
+            print(response.choices[0].message.content)
 
 
 
@@ -42,18 +51,24 @@ def main():
     # Prompt params
     model = 'openrouter/free'
     messages = [
-        {"role": "system", "content": system_prompt}
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": args.user_prompt},
     ]
-
-    # Model call
-    response = client.chat.completions.create(
-            model=model,
-            messages=messages
-    )
     
-    # Printing the result
-    print_response(args, response)
+    try:
+        # Model call
+        response = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            temperature=0,
+            tools=available_functions,
+        )
+    
+        # Printing the result
+        print_response(args, response)
+    except Exception as e:
+        print(f"Error: {e}")
     
 if __name__ == "__main__":
     main()
+

@@ -1,3 +1,25 @@
+schema_run_python_file = {
+    "type": "function",
+    "function": {
+        "name": "run_python_file",
+        "description": "Executes a PYTHON file specified in file_path located within working directory, also can add a args to the executable prompt. When args not specified runs specified python file",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Relative path to the file you want to write, relative to working_directory",
+                },
+                "args": {
+                    "type": "list[str] | None",
+                    "description": "Parameter is an optional list of extra command-line arguments (or None if there aren't any) that get appended to the command before it's executed",
+                },
+            },
+        },
+    },
+}
+
+
 from functions.utils import get_validated_path
 import os
 import subprocess

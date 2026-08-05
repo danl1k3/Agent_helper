@@ -1,3 +1,21 @@
+schema_get_file_content = {
+    "type": "function",
+    "function": {
+        "name": "get_file_content",
+        "description": "Lists full content of file specified in file_path relative to the working directory",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Relative path to the file you want to read, relative to working_directory"
+                },
+            },
+        },
+    },
+}
+
+
 from functions.utils import get_validated_path
 from config import MAX_CHARS
 import os
