@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
+from config import system_prompt
 
 def print_response(args: object, response: object) -> None:
     if not response.usage:
@@ -41,6 +42,7 @@ def main():
     # Prompt params
     model = 'openrouter/free'
     messages = [
+        {"role": "system", "content": system_prompt}
         {"role": "user", "content": args.user_prompt},
     ]
 
