@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
 from config import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 import json
 
 # Helper func to print response of LLM
@@ -11,20 +11,29 @@ def print_response(args: object, response: object) -> None:
     if not response.usage:
         raise RuntimeError("No usage info. Maybe bad request")
     
+    message = response.choices[0].message
+
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {response.usage.prompt_tokens}")
         print(f"Response tokens: {response.usage.completion_tokens}")
-        print(f"Response:\n{response.choices[0].message.content}")
-    
-    else:
-        if response.choices[0].message.tool_calls:
-            for tool_call in response.choices[0].message.tool_calls:
-                function_args = json.loads(tool_call.function.arguments or "{}")
-                print(f"Calling function: {tool_call.function.name}({function_args})")
-        else:
-            print(response.choices[0].message.content)
+        if message.content:
+            print(f"Response:\n{message.content}")
 
+    
+    if message.tool_calls:
+        for tool_call in message.tool_calls:
+            result_message = call_function(tool_call, verbose=args.verbose)
+            
+            # Check for content in message
+            if not result_message.get("content"):
+                raise RuntimeError("Tool message returned empty content")
+                
+            if args.verbose:
+                print(f"-> {result_message['content']}")
+    else:
+        if not args.verbose and message.content:
+            print(message.content)
 
 
 def main():
@@ -66,6 +75,7 @@ def main():
     
         # Printing the result
         print_response(args, response)
+
     except Exception as e:
         print(f"Error: {e}")
     
