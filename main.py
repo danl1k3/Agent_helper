@@ -5,36 +5,28 @@ import argparse
 from config import system_prompt
 from call_function import available_functions, call_function
 import json
+import sys
 
-# Helper func to print response of LLM
-def print_response(args: object, response: object) -> None:
+# Helper func to recieve response of LLM
+def print_if_verbose(args: object, response: object) -> None:
     if not response.usage:
         raise RuntimeError("No usage info. Maybe bad request")
-    
-    message = response.choices[0].message
 
+    # Process verbose output
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {response.usage.prompt_tokens}")
         print(f"Response tokens: {response.usage.completion_tokens}")
-        if message.content:
-            print(f"Response:\n{message.content}")
-
     
-    if message.tool_calls:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, verbose=args.verbose)
-            
-            # Check for content in message
-            if not result_message.get("content"):
-                raise RuntimeError("Tool message returned empty content")
-                
-            if args.verbose:
-                print(f"-> {result_message['content']}")
-    else:
-        if not args.verbose and message.content:
-            print(message.content)
 
+def call_model(model, messages: list[dict[str, str]], temperature: int, tools: object, client: object):
+    response = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            temperature=0,
+            tools=available_functions,
+        )
+    return response
 
 def main():
 
@@ -63,21 +55,31 @@ def main():
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": args.user_prompt},
     ]
-    
     try:
         # Model call
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=0,
-            tools=available_functions,
-        )
-    
-        # Printing the result
-        print_response(args, response)
+        for _ in range(20):
+            response = call_model(model, messages, 0, available_functions, client)
+            
+            # Getting the result
+            print_if_verbose(args, response)
+            message = response.choices[0].message
+            messages.append(message)
+        
+            if not message.tool_calls:
+                print("Final response:\n", response.choices[0].message.content)
+                break
+           
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, verbose=args.verbose)
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+                messages.append(result_message)
+        else:
+            print("ran out of iterations")
+            sys.exit(1)
 
     except Exception as e:
-        print(f"Error: {e}")
+             print(f"Error: {e}")
     
 if __name__ == "__main__":
     main()
